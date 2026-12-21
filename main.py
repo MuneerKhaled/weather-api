@@ -1,19 +1,6 @@
+
 from fastapi import FastAPI, HTTPException
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from dotenv import load_dotenv
-import httpx
-import os
-
-
-# ==========================================
-# Environment Configuration
-# ==========================================
-
-load_dotenv()
-
-API_KEY = os.getenv("API_KEY")
 
 
 # ==========================================
@@ -21,148 +8,74 @@ API_KEY = os.getenv("API_KEY")
 # ==========================================
 
 app = FastAPI(
-    title="Book and Weather API",
-    description="A FastAPI project providing book management and weather information.",
+    title="Employee Management API",
+    description="An API to manage company employees.",
     version="1.0.0",
 )
 
 
 # ==========================================
-# Temporary Book Storage
+# Temporary Storage
 # ==========================================
 
-books = []
-
-
-# ==========================================
-# Frontend
-# ==========================================
-
-app.mount(
-    "/frontend",
-    StaticFiles(directory="frontend"),
-    name="frontend",
-)
-
-
-@app.get("/")
-def home():
-    """
-    Serve the frontend homepage.
-    """
-    return FileResponse("frontend/index.html")
+employees = []
 
 
 # ==========================================
-# Weather API
+# Employee Schema
 # ==========================================
 
-@app.get("/weather/{city}")
-async def get_weather(city: str):
-    """
-    Get current weather information for a city.
-    """
-
-    if not API_KEY:
-        raise HTTPException(
-            status_code=500,
-            detail="API_KEY is missing from .env",
-        )
-
-    url = "https://api.openweathermap.org/data/2.5/weather"
-
-    params = {
-        "q": city,
-        "appid": API_KEY,
-        "units": "metric",
-    }
-
-    async with httpx.AsyncClient() as client:
-        response = await client.get(
-            url,
-            params=params,
-        )
-
-    if response.status_code != 200:
-        raise HTTPException(
-            status_code=response.status_code,
-            detail=response.json(),
-        )
-
-    data = response.json()
-
-    return {
-        "city": data["name"],
-        "temperature": data["main"]["temp"],
-        "humidity": data["main"]["humidity"],
-        "condition": data["weather"][0]["main"],
-    }
-
-
-# ==========================================
-# Book Schema
-# ==========================================
-
-class Book(BaseModel):
-    title: str
-    author: str
-    category: str = "general"
-    status: str = "available"
+class Employee(BaseModel):
+    name: str
+    email: str
+    department: str = "General"
+    salary: float = 0
 
 
 # ==========================================
 # CREATE
 # ==========================================
 
-@app.post("/books", status_code=201)
-def create_book(book: Book):
-    """
-    Create a new book.
-    """
+@app.post("/employees", status_code=201)
+def create_employee(employee: Employee):
 
-    new_book = {
-        "id": len(books) + 1,
-        **book.model_dump(),
+    new_employee = {
+        "id": len(employees) + 1,
+        **employee.model_dump(),
     }
 
-    books.append(new_book)
+    employees.append(new_employee)
 
-    return new_book
+    return new_employee
 
 
 # ==========================================
-# READ - All Books
+# READ - All Employees
 # ==========================================
 
-@app.get("/books")
-def get_books():
-    """
-    Get all books.
-    """
+@app.get("/employees")
+def get_employees():
 
     return {
-        "count": len(books),
-        "books": books,
+        "count": len(employees),
+        "employees": employees,
     }
 
 
 # ==========================================
-# READ - Single Book
+# READ - Single Employee
 # ==========================================
 
-@app.get("/books/{book_id}")
-def get_book(book_id: int):
-    """
-    Get a book by ID.
-    """
+@app.get("/employees/{employee_id}")
+def get_employee(employee_id: int):
 
-    for book in books:
-        if book["id"] == book_id:
-            return book
+    for employee in employees:
+        if employee["id"] == employee_id:
+            return employee
 
     raise HTTPException(
         status_code=404,
-        detail="Book not found",
+        detail="Employee not found",
     )
 
 
@@ -170,24 +83,22 @@ def get_book(book_id: int):
 # UPDATE
 # ==========================================
 
-@app.put("/books/{book_id}")
-def update_book(book_id: int, book: Book):
-    """
-    Update an existing book.
-    """
+@app.put("/employees/{employee_id}")
+def update_employee(employee_id: int, employee: Employee):
 
-    for existing_book in books:
-        if existing_book["id"] == book_id:
+    for existing_employee in employees:
 
-            existing_book.update(
-                book.model_dump()
+        if existing_employee["id"] == employee_id:
+
+            existing_employee.update(
+                employee.model_dump()
             )
 
-            return existing_book
+            return existing_employee
 
     raise HTTPException(
         status_code=404,
-        detail="Book not found",
+        detail="Employee not found",
     )
 
 
@@ -195,23 +106,34 @@ def update_book(book_id: int, book: Book):
 # DELETE
 # ==========================================
 
-@app.delete("/books/{book_id}")
-def delete_book(book_id: int):
-    """
-    Delete a book by ID.
-    """
+@app.delete("/employees/{employee_id}")
+def delete_employee(employee_id: int):
 
-    for book in books:
-        if book["id"] == book_id:
+    for employee in employees:
 
-            books.remove(book)
+        if employee["id"] == employee_id:
+
+            employees.remove(employee)
 
             return {
-                "message": "Book deleted successfully",
-                "book_id": book_id,
+                "message": "Employee deleted successfully",
+                "employee_id": employee_id,
             }
 
     raise HTTPException(
         status_code=404,
-        detail="Book not found",
+        detail="Employee not found",
     )
+
+
+# ==========================================
+# HOME
+# ==========================================
+
+@app.get("/")
+def home():
+
+    return {
+        "message": "Welcome to Employee Management API",
+        "docs": "/docs",
+    }
